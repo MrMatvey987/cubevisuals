@@ -635,7 +635,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private int[] getDockTargetRect(int panelX, int panelY, int panelW, int panelH, DockPosition pos) {
-        int tabCount = 7;
+        int tabCount = 6;
         int btnSize = 26;
         int gap = 6;
         int handleLen = 14;
