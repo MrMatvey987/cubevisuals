@@ -1,6 +1,5 @@
 package gui;
 
-import ai.CubeAiService;
 import config.ConfigManager;
 import config.ModConfig;
 import friend.FriendManager;
@@ -305,8 +304,6 @@ public class ClickGuiScreen extends Screen {
     private TextFieldWidget friendNameField;
     private TextFieldWidget createConfigField;
     private TextFieldWidget loadCodeConfigField;
-    private TextFieldWidget aiInputField;
-    private String aiLocalStatus = "";
 
     private Module bindingModule = null;
     private boolean bindingGuiKey = false;
@@ -366,7 +363,6 @@ public class ClickGuiScreen extends Screen {
             }
             case "Configs" -> currentDockTab = "Configs";
             case "Settings" -> currentDockTab = "Settings";
-            case "Cube AI" -> currentDockTab = "Cube AI";
             default -> {
                 currentDockTab = "Modules";
                 currentModuleSubTab = "Visuals";
@@ -382,7 +378,6 @@ public class ClickGuiScreen extends Screen {
             case "Style" -> currentStyleSubTab.equals("Темы") ? "Themes" : "Cosmetics";
             case "Configs" -> "Configs";
             case "Settings" -> "Settings";
-            case "Cube AI" -> "Cube AI";
             default -> "Visuals";
         };
     }
@@ -579,11 +574,6 @@ public class ClickGuiScreen extends Screen {
         this.addDrawableChild(this.renameConfigField);
         this.renameConfigField.setVisible(false);
 
-        this.aiInputField = new TextFieldWidget(this.textRenderer, 0, 0, 120, 18, Text.literal(""));
-        this.aiInputField.setDrawsBackground(false);
-        this.aiInputField.setMaxLength(500);
-        this.addDrawableChild(this.aiInputField);
-
         updateFieldVisibilities();
     }
 
@@ -607,9 +597,6 @@ public class ClickGuiScreen extends Screen {
         }
         if (loadCodeConfigField != null) {
             loadCodeConfigField.setVisible(currentDockTab.equals("Configs"));
-        }
-        if (aiInputField != null) {
-            aiInputField.setVisible(currentDockTab.equals("Cube AI"));
         }
         if (renameConfigField != null) {
             renameConfigField.setVisible(renameModalOpen);
@@ -833,7 +820,6 @@ public class ClickGuiScreen extends Screen {
             case "Style" -> renderStyleTab(context, panelX, panelY, panelW, panelH, adjMouseX, adjMouseY, query, theme);
             case "Configs" -> renderConfigsTab(context, panelX, panelY, panelW, panelH, adjMouseX, adjMouseY, delta, query, theme);
             case "Settings" -> renderSettingsTab(context, panelX, panelY, panelW, panelH, adjMouseX, adjMouseY, theme);
-            case "Cube AI" -> renderCubeAiTab(context, panelX, panelY, panelW, panelH, adjMouseX, adjMouseY, delta, theme);
         }
 
 
@@ -1054,9 +1040,9 @@ public class ClickGuiScreen extends Screen {
             RenderUtils.drawRoundedRect(context, hx + 8, hy + 6, 3, handleH - 12, 1, lerpColor(gripColor, c2, 0.55f));
         }
 
-        String[] tabIds   = {"Modules", "Markers", "Friends", "Style", "Configs", "Settings", "Cube AI"};
-        String[] tabIcons = {"⚡", "📍", "👥", "🎨", "📁", "⚙", "AI"};
-        String[] tabNames = {"Модули", "Метки", "Друзья", "Стиль", "Конфиги", "Настройки", "Cube AI"};
+        String[] tabIds   = {"Modules", "Markers", "Friends", "Style", "Configs", "Settings"};
+        String[] tabIcons = {"⚡", "📍", "👥", "🎨", "📁", "⚙"};
+        String[] tabNames = {"Модули", "Метки", "Друзья", "Стиль", "Конфиги", "Настройки"};
 
         int btnSize = 26;
         int gap = 6;
@@ -1116,7 +1102,6 @@ public class ClickGuiScreen extends Screen {
             case "Style" -> { subTabs = new String[]{"Темы", "Косметика"}; activeSub = currentStyleSubTab; }
             case "Configs" -> { subTabs = new String[]{"Конфигурации"}; activeSub = "Конфигурации"; }
             case "Settings" -> { subTabs = new String[]{"Интерфейс", "Уведомления", "Профиль"}; activeSub = currentSettingsSubTab; }
-            case "Cube AI" -> { subTabs = new String[]{}; activeSub = ""; }
             default -> { subTabs = new String[]{}; activeSub = ""; }
         }
 
@@ -1713,179 +1698,6 @@ public class ClickGuiScreen extends Screen {
     }
 
 
-    private void renderCubeAiTab(
-            DrawContext context,
-            int panelX,
-            int panelY,
-            int panelW,
-            int panelH,
-            int mouseX,
-            int mouseY,
-            float delta,
-            GuiTheme theme
-    ) {
-        int x = panelX + 16;
-        int width = panelW - 32;
-
-        // Область ответа
-        int responseY = panelY + 48;
-        int responseHeight = 154;
-
-        // Поле ввода и кнопка
-        int inputY = panelY + 218;
-        int sendWidth = 52;
-        int gap = 6;
-        int inputBoxWidth = width - sendWidth - gap;
-        int sendX = x + inputBoxWidth + gap;
-
-        // Фон ответа
-        RenderUtils.drawRoundedRect(
-                context,
-                x,
-                responseY,
-                width,
-                responseHeight,
-                10,
-                withAlpha(theme.bg, 240)
-        );
-
-        // Текст ответа
-        String answer = CubeAiService.getLatestAnswer();
-
-        if (answer.isBlank()) {
-            answer = CubeAiService.isBusy()
-                    ? "Думаю..."
-                    : "";
-        }
-
-        if (answer.length() > 1600) {
-            answer = answer.substring(0, 1600) + "...";
-        }
-
-        int textX = x + 12;
-        int textY = responseY + 12;
-        int textWidth = width - 24;
-
-        List<OrderedText> lines = this.textRenderer.wrapLines(
-                cubeText(answer),
-                textWidth
-        );
-
-        context.enableScissor(
-                x + 6,
-                responseY + 6,
-                x + width - 6,
-                responseY + responseHeight - 6
-        );
-
-        for (int i = 0; i < Math.min(lines.size(), 10); i++) {
-            context.drawTextWithShadow(
-                    this.textRenderer,
-                    lines.get(i),
-                    textX,
-                    textY + i * 11,
-                    theme.text
-            );
-        }
-
-        context.disableScissor();
-
-        // Поле ввода
-        RenderUtils.drawRoundedRect(
-                context,
-                x,
-                inputY,
-                inputBoxWidth,
-                30,
-                8,
-                theme.card
-        );
-
-        if (aiInputField != null) {
-            aiInputField.setX(x + 9);
-            aiInputField.setY(inputY + 7);
-            aiInputField.setWidth(inputBoxWidth - 18);
-
-            if (aiInputField.getText().isEmpty()
-                    && !aiInputField.isFocused()) {
-                context.drawText(
-                        this.textRenderer,
-                        cubeText("Напишите сообщение..."),
-                        x + 9,
-                        inputY + 10,
-                        theme.subText,
-                        false
-                );
-            }
-
-            aiInputField.render(context, mouseX, mouseY, delta);
-        }
-
-        // Маленькая кнопка отправки
-        boolean sendHovered =
-                mouseX >= sendX
-                        && mouseX <= sendX + sendWidth
-                        && mouseY >= inputY
-                        && mouseY <= inputY + 30;
-
-        RenderUtils.drawRoundedRect(
-                context,
-                sendX,
-                inputY,
-                sendWidth,
-                30,
-                8,
-                sendHovered ? theme.accent : theme.subCard
-        );
-
-        context.drawCenteredTextWithShadow(
-                this.textRenderer,
-                cubeText("↑"),
-                sendX + sendWidth / 2,
-                inputY + 10,
-                theme.text
-        );
-    }
-
-
-    private void submitAiQuestion() {
-        if (aiInputField == null || aiInputField.getText().isBlank()) {
-            return;
-        }
-        aiLocalStatus = "";
-        CubeAiService.ask(aiInputField.getText(), getAiGameContext());
-        aiInputField.setText("");
-    }
-
-    private String getAiGameContext() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.player == null || mc.world == null) {
-            return "Minecraft " + (mc == null ? "unknown" : mc.getGameVersion())
-                    + "; активный мир не открыт.";
-        }
-
-        var pos = mc.player.getBlockPos();
-        return "Версия: " + mc.getGameVersion()
-                + "; измерение: " + mc.world.getRegistryKey().getValue()
-                + "; координаты: " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()
-                + "; здоровье: " + Math.round(mc.player.getHealth())
-                + "/" + Math.round(mc.player.getMaxHealth()) + ".";
-    }
-
-    private void enableAiOptimizations() {
-        Module optimizer = ModuleManager.getModule("Optimizations");
-        if (optimizer == null) {
-            aiLocalStatus = "Модуль Optimizations недоступен.";
-            return;
-        }
-        if (!optimizer.isEnabled()) {
-            optimizer.setEnabled(true);
-            aiLocalStatus = "Профиль производительности применён.";
-        } else {
-            aiLocalStatus = "Профиль производительности уже включён.";
-        }
-    }
-
     private void renderSettingsTab(DrawContext context, int panelX, int panelY, int panelW, int panelH, int mouseX, int mouseY, GuiTheme theme) {
         int cardBg = theme.card;
         int subCardBg = theme.subCard;
@@ -2273,7 +2085,7 @@ public class ClickGuiScreen extends Screen {
             dragOffsetX = mouseX - dockAnimX;
             dragOffsetY = mouseY - dockAnimY;
 
-            String[] tabIds = {"Modules", "Markers", "Friends", "Style", "Configs", "Settings", "Cube AI"};
+            String[] tabIds = {"Modules", "Markers", "Friends", "Style", "Configs", "Settings"};
             int btnSize = 26, gap = 6, startOffset = 18;
             for (int i = 0; i < tabIds.length; i++) {
                 int bx = vertical ? (dx + pad) : (dx + pad + startOffset + i * (btnSize + gap));
@@ -2287,33 +2099,6 @@ public class ClickGuiScreen extends Screen {
         }
 
         unfocusAllFields();
-        if (currentDockTab.equals("Cube AI")) {
-            if (handleFieldClick(aiInputField, mouseX, mouseY)) return true;
-
-            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                int aiX = panelX + 16;
-                int inputY = panelY + 206;
-                int sendX = aiX + 350;
-                int voiceX = sendX + 64;
-                int actionY = panelY + 244;
-                if (mouseX >= sendX && mouseX <= sendX + 58
-                        && mouseY >= inputY && mouseY <= inputY + 30) {
-                    submitAiQuestion();
-                    return true;
-                }
-                if (mouseX >= voiceX && mouseX <= voiceX + 70
-                        && mouseY >= inputY && mouseY <= inputY + 30) {
-                    aiLocalStatus = "";
-                    CubeAiService.askByVoice(getAiGameContext());
-                    return true;
-                }
-                if (mouseX >= aiX && mouseX <= aiX + 150
-                        && mouseY >= actionY && mouseY <= actionY + 22) {
-                    enableAiOptimizations();
-                    return true;
-                }
-            }
-        }
         if (handleFieldClick(this.searchField, mouseX, mouseY)) return true;
         if (handleFieldClick(this.markerNameField, mouseX, mouseY)) return true;
         if (handleFieldClick(this.friendNameField, mouseX, mouseY)) return true;
@@ -2323,7 +2108,6 @@ public class ClickGuiScreen extends Screen {
         int hy = panelY + 14;
         int closeX = panelX + panelW - 26;
         if (mouseX >= closeX && mouseX <= closeX + 18 && mouseY >= hy && mouseY <= hy + 18) {
-            CubeAiService.cancelVoiceRecording();
             playCustomSound(SoundType.SECTION_TOGGLE);
             isClosing = true;
             return true;
@@ -2814,7 +2598,6 @@ public class ClickGuiScreen extends Screen {
         if (friendNameField != null) friendNameField.setFocused(false);
         if (createConfigField != null) createConfigField.setFocused(false);
         if (loadCodeConfigField != null) loadCodeConfigField.setFocused(false);
-        if (aiInputField != null) aiInputField.setFocused(false);
     }
 
     private boolean handleFieldClick(TextFieldWidget field, int mouseX, int mouseY) {
@@ -2830,12 +2613,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void switchDockTab(String tab) {
-        if (currentDockTab.equals("Cube AI") && !tab.equals("Cube AI")) {
-            CubeAiService.cancelVoiceRecording();
-        }
-
         currentDockTab = tab;
-        aiLocalStatus = "";
         activeSideModule = null;
         targetScrollAmount = 0;
         scrollAmount = 0;
@@ -2862,10 +2640,6 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
-        if (this.aiInputField != null && this.aiInputField.isVisible()
-                && this.aiInputField.isFocused() && this.aiInputField.charTyped(input)) {
-            return true;
-        }
         if (this.searchField != null && this.searchField.isVisible() && this.searchField.isFocused() && this.searchField.charTyped(input)) {
             targetScrollAmount = 0;
             return true;
@@ -2880,14 +2654,6 @@ public class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int keyCode = input.key();
-
-        if (this.aiInputField != null && this.aiInputField.isVisible() && this.aiInputField.isFocused()) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                submitAiQuestion();
-                return true;
-            }
-            if (this.aiInputField.keyPressed(input)) return true;
-        }
 
         if (SubmenuSettings.handleKeyPress(keyCode)) {
             playCustomSound(SoundType.ACTION_SAVE);
@@ -2940,7 +2706,6 @@ public class ClickGuiScreen extends Screen {
                 playCustomSound(SoundType.SECTION_TOGGLE);
                 return true;
             }
-            CubeAiService.cancelVoiceRecording();
             playCustomSound(SoundType.SECTION_TOGGLE);
             isClosing = true;
             return true;
@@ -2951,7 +2716,6 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void close() {
-        CubeAiService.cancelVoiceRecording();
         saveAllConfigs();
         isClosing = true;
     }
